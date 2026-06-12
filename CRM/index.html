@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Email CRM</title>
+    <style>
+        body { font-family: system-ui; max-width: 800px; margin: 40px auto; padding: 0 20px; background: #f5f5f5; }
+        h1 { color: #333; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        th { background: #f0f0f0; padding: 12px; text-align: left; }
+        td { padding: 12px; border-top: 1px solid #eee; }
+        tr:hover { background: #f9f9f9; cursor: pointer; }
+        #detail { display: none; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        button { padding: 8px 16px; cursor: pointer; border: none; background: #6366f1; color: white; border-radius: 4px; }
+        button:hover { background: #4f46e5; }
+    </style>
+</head>
+<body>
+    <h1>Email CRM</h1>
+    <p>Email inbox.</p>
+
+    <button onclick="seed()">Load 60 Sample Emails</button>
+    <br><br>
+
+    <div id="inbox">
+        <table>
+            <thead><tr><th>From</th><th>Subject</th><th>Date</th></tr></thead>
+            <tbody id="emails"></tbody>
+        </table>
+    </div>
+
+    <div id="detail">
+        <button onclick="back()">&larr; Back</button>
+        <h2 id="d-subject"></h2>
+        <p><b>From:</b> <span id="d-sender"></span></p>
+        <p><b>Date:</b> <span id="d-date"></span></p>
+        <hr>
+        <p id="d-body"></p>
+    </div>
+
+    <script>
+        function load() {
+            fetch("/api/emails").then(r => r.json()).then(emails => {
+                const tbody = document.getElementById("emails");
+                tbody.innerHTML = emails.map(e => `
+                    <tr onclick="view(${e.id})">
+                        <td>${e.sender}</td>
+                        <td>${e.subject}</td>
+                        <td style="color:#999">${new Date(e.timestamp).toLocaleDateString()}</td>
+                    </tr>
+                `).join("");
+            });
+        }
+
+        function view(id) {
+            fetch(`/api/emails/${id}`).then(r => r.json()).then(e => {
+                document.getElementById("inbox").style.display = "none";
+                document.getElementById("detail").style.display = "block";
+                document.getElementById("d-subject").textContent = e.subject;
+                document.getElementById("d-sender").textContent = e.sender;
+                document.getElementById("d-date").textContent = new Date(e.timestamp).toLocaleString();
+                document.getElementById("d-body").textContent = e.body;
+            });
+        }
+
+        function back() {
+            document.getElementById("inbox").style.display = "block";
+            document.getElementById("detail").style.display = "none";
+        }
+
+        function seed() {
+            fetch("/api/seed", { method: "POST" }).then(r => r.json()).then(d => {
+                alert("Loaded " + d.seeded + " emails");
+                load();
+            });
+        }
+
+        load();
+    </script>
+</body>
+</html>
